@@ -6,13 +6,10 @@ description: Підготовка фото для сайту УГКЦ Аугсб
 # Фото
 
 ```bash
-python3 .claude/skills/parish-photos/scripts/optimize.py img/Kirche.jpg --width 1920
-python3 .claude/skills/parish-photos/scripts/optimize.py img/Chor*.jpg --width 1200
+python3 tools/build.py --images-only
 ```
 
-Скрипт створює `.webp` поруч, повертає фото за EXIF, прибирає метадані (зокрема GPS), не збільшує малі фото, не чіпає оригінал і не перезаписує наявні файли без `--force`. Якщо немає Pillow: `pip install pillow`.
-
-Ширина: головне фото 1920, галерея 1200, картка 800.
+Для кожного нового фото в `img/` створює `img/web/<назва>-800.webp` і `-1600.webp` без метаданих і GPS. Оригінали не змінює. Те саме автоматично робить GitHub Action. Щоб переробити замінене фото, видали його дві копії з `img/web/`. Назви мають бути різними навіть без розширення.
 
 ## Правила
 

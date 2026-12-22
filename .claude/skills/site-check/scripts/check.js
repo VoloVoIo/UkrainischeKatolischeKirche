@@ -9,11 +9,11 @@ if (!out) { console.error('Usage: node check.js <output-dir>'); process.exit(2);
 fs.mkdirSync(out, { recursive: true });
 
 const pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && !f.startsWith('google'));
+if (fs.existsSync(path.join(root, 'de/index.html'))) pages.push('de/index.html');
+const newsDir = path.join(root, 'novyny');
+if (fs.existsSync(newsDir)) fs.readdirSync(newsDir).sort().reverse().slice(0, 2).forEach(d => pages.push(`novyny/${d}/index.html`));
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const news = 'date,title,short_text,full_text,image_url,gallery_urls,icon_class,modal_bg_color\n' +
-  [1, 2, 3].map(i => `2026-0${i}-15,Тестова новина ${i},Короткий текст новини,Повний текст,,,,`).join('\n');
-
 const server = http.createServer((req, res) => {
   let file;
   try { file = path.join(root, decodeURIComponent(req.url.split('?')[0])); } catch { file = ''; }
@@ -33,21 +33,18 @@ const server = http.createServer((req, res) => {
   const check = async ({ name, width }) => {
     const page = await browser.newPage({ viewport: { width, height: width < 700 ? 844 : 900 } });
     const add = m => problems.add(`${name}: ${m}`);
-    await page.route(u => u.origin !== base, r =>
-      r.request().url().includes('docs.google.com/spreadsheets')
-        ? r.fulfill({ contentType: 'text/csv; charset=utf-8', headers: { 'Access-Control-Allow-Origin': '*' }, body: news })
-        : r.abort());
+    await page.route(u => u.origin !== base, r => { add(`loads from another site: ${new URL(r.request().url()).host}`); r.abort(); });
     page.on('pageerror', e => add(`JS error: ${e.message}`));
     page.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400) add(`missing file ${decodeURIComponent(r.url().slice(base.length))}`); });
     await page.goto(`${base}/${name}`, { waitUntil: 'load' });
     await page.evaluate(async () => {
       document.documentElement.style.scrollBehavior = 'auto';
       for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
-        scrollTo(0, y); await new Promise(r => setTimeout(r, 60));
+        scrollTo(0, y); await new Promise(r => setTimeout(r, 40));
       }
       scrollTo(0, 0);
     });
-    await page.waitForTimeout(1300);
+    await page.waitForTimeout(400);
     const found = await page.evaluate(() => {
       const f = [], ids = {};
       document.querySelectorAll('[id]').forEach(e => { ids[e.id] = (ids[e.id] || 0) + 1; });
@@ -66,12 +63,12 @@ const server = http.createServer((req, res) => {
     found.forEach(add);
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     if (sw > width) add(`content is ${sw}px wide on a ${width}px screen`);
-    await page.screenshot({ path: path.join(out, `${name.replace('.html', '')}-${width}.png`), fullPage: true });
+    await page.screenshot({ path: path.join(out, `${name.replace('/index.html', '').replace('.html', '').replace(/\//g, '_')}-${width}.png`), fullPage: true });
     await page.close();
   };
   // A few pages at a time: faster, without starving small machines.
   const jobs = pages.flatMap(name => [390, 768, 1440].map(width => ({ name, width })));
-  const workers = Math.max(1, Math.min(4, os.cpus().length));
+  const workers = Math.min(8, os.cpus().length * 2);
   await Promise.all(Array.from({ length: workers }, async () => { while (jobs.length) await check(jobs.shift()); }));
   await browser.close();
   server.close();

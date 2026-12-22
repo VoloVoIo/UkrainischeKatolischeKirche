@@ -1,607 +1,196 @@
-document.addEventListener('DOMContentLoaded', () => {
+(() => {
+  'use strict';
+  const de = document.documentElement.lang === 'de';
+  const t = de ? {
+    today: 'Heute', tomorrow: 'Morgen', at: 'um', menu: 'Menü', close: 'Schließen', prev: 'Zurück', next: 'Weiter', photo: 'Foto',
+  } : {
+    today: 'Сьогодні', tomorrow: 'Завтра', at: 'о', menu: 'Меню', close: 'Закрити', prev: 'Назад', next: 'Далі', photo: 'Фото',
+  };
+  const locale = de ? 'de-DE' : 'uk-UA';
+  const $ = (s, root = document) => root.querySelector(s);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  };
 
-    /* НАЛАШТУВАННЯ GOOGLE ТАБЛИЦІ */
-    const googleSheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT1yNB7bk-0nLbM5Mice_LAbKgksm4PkAYiVgOHNlmBqUaYYbvsolEC7V2wE5raFVb9ZlmWCFSHBu67/pub?output=csv";
+  // Постійний розклад Літургій: 0 = неділя, 6 = субота. Зміните час тут і в тексті index.html та de/index.html.
+  const LITURGIES = [{ day: 6, time: '09:00' }, { day: 0, time: '12:00' }];
 
-    // --- ФУНКЦІЇ ДЛЯ РОБОТИ З НОВИНАМИ ---
+  // Дата й час в Аугсбурзі, незалежно від країни відвідувача
+  const berlin = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  const today = `${berlin.year}-${berlin.month}-${berlin.day}`;
+  const now = `${berlin.hour}:${berlin.minute}`;
+  const asDate = iso => new Date(`${iso}T12:00:00Z`);
+  const format = (iso, opts) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...opts }).format(asDate(iso));
 
-    function formatDate(dateString) {
-        if (!dateString) return '';
-        const options = { year: 'numeric', month: 'long', day: 'numeric' };
-        return new Date(dateString).toLocaleDateString('uk-UA', options);
+  const nextDate = $('[data-next]');
+  if (nextDate) {
+    for (let i = 0; i < 8; i++) {
+      const d = asDate(today);
+      d.setUTCDate(d.getUTCDate() + i);
+      const slot = LITURGIES.find(s => s.day === d.getUTCDay() && (i > 0 || s.time > now));
+      if (!slot) continue;
+      const iso = d.toISOString().slice(0, 10);
+      const date = format(iso, { day: 'numeric', month: 'long' });
+      const weekday = format(iso, { weekday: 'long' });
+      const day = i === 0 ? t.today : i === 1 ? t.tomorrow : weekday[0].toUpperCase() + weekday.slice(1);
+      nextDate.textContent = `${day}, ${date} ${t.at}\u00a0${slot.time}`;
+      break;
     }
+  }
 
-    // Автоматичне форматування тексту з таблиці (абзаци, переноси, жирний шрифт)
-    function formatNewsText(text) {
-        if (!text) return '';
-        let formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        const paragraphs = formatted.split(/\n\s*\n/);
-        return paragraphs.map(p => `<p>${p.trim().replace(/\n/g, '<br>')}</p>`).join('');
-    }
-
-    function createCardHTML(item, index) {
-        let imgContainerHTML = '';
-        if (item.image_url && item.image_url.trim() !== "") {
-            imgContainerHTML = `
-                <div class="card-img-container">
-                    <img src="${item.image_url}" alt="${item.title}" class="card-photo">
-                </div>`;
-        } else {
-            const bgClass = item.modal_bg_color || 'icon-bg-blue';
-            const iconClass = item.icon_class || 'fas fa-newspaper'; 
-            imgContainerHTML = `
-                <div class="card-img-container ${bgClass}">
-                    <i class="${iconClass} card-placeholder-icon"></i>
-                </div>`;
-        }
-
-        return `
-            <article class="card reveal-up" data-index="${index}">
-                ${imgContainerHTML}
-                <div class="card-content">
-                    <span class="news-date"><i class="far fa-calendar-alt"></i> ${formatDate(item.date)}</span>
-                    <h3>${item.title}</h3>
-                    <div class="news-preview-text">${formatNewsText(item.short_text)}</div>
-                    <button class="read-more btn-dynamic-modal">Читати далі <i class="fas fa-arrow-right"></i></button>
-                </div>
-            </article>
-        `;
-    }
-
-    function renderNews(data) {
-        data.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-        const homeGrid = document.getElementById('news-grid-home');
-        const archiveGrid = document.getElementById('news-grid-archive');
-
-        if (homeGrid) {
-            homeGrid.innerHTML = '';
-            const latestNews = data.slice(0, 3);
-            latestNews.forEach((item, index) => {
-                homeGrid.innerHTML += createCardHTML(item, index);
-            });
-            setupDynamicModal(latestNews);
-        }
-
-        if (archiveGrid) {
-            archiveGrid.innerHTML = '';
-            data.forEach((item, index) => {
-                archiveGrid.innerHTML += createCardHTML(item, index);
-            });
-            setupDynamicModal(data);
-            initTimelineSlider(data); 
-        }
-        
-        observeRevealElements();
-    }
-
-    function setupDynamicModal(data) {
-        const modal = document.getElementById('modal-news-dynamic');
-        if (!modal) return;
-
-        document.body.addEventListener('click', function(e) {
-            if (e.target.closest('.btn-dynamic-modal')) {
-                e.preventDefault();
-                const btn = e.target.closest('.btn-dynamic-modal');
-                const card = btn.closest('.card');
-                const index = card.getAttribute('data-index');
-                const item = data[index];
-
-                if (item) {
-                    const mTitle = document.getElementById('dynamic-news-title');
-                    const mImgContainer = document.getElementById('dynamic-news-img-container');
-                    const mDate = document.getElementById('dynamic-news-date');
-                    const mContent = document.getElementById('dynamic-news-content');
-
-                    mTitle.textContent = item.title;
-                    mDate.innerHTML = `<i class="far fa-calendar-alt"></i> ${formatDate(item.date)}`;
-                    
-                    let fullHtml = formatNewsText(item.full_text) || "";
-                    if (item.gallery_urls && item.gallery_urls.trim() !== "") {
-                        const urls = item.gallery_urls.split(',').map(u => u.trim()).filter(u => u);
-                        if (urls.length > 0) {
-                            fullHtml += `
-                            <div class="modal-gallery-wrapper">
-                                <h4 style="font-family: 'Merriweather', serif; color: var(--primary-color);">Фотогалерея</h4>
-                                <div class="modal-gallery">`;
-                            urls.forEach(url => {
-                                fullHtml += `<img src="${url}" alt="Фото" class="gallery-item">`;
-                            });
-                            fullHtml += `</div></div>`;
-                        }
-                    }
-                    mContent.innerHTML = fullHtml;
-
-                    if (item.image_url && item.image_url.trim() !== "") {
-                        mImgContainer.innerHTML = `<img src="${item.image_url}" alt="${item.title}" class="modal-hero-img">`;
-                    } else {
-                        const bgClass = item.modal_bg_color || 'icon-bg-blue';
-                        const iconClass = item.icon_class || 'fas fa-newspaper';
-                        mImgContainer.innerHTML = `
-                            <div style="height: 200px; display: flex; align-items: center; justify-content: center;" class="${bgClass}">
-                                <i class="${iconClass}" style="font-size: 5rem; color: var(--primary-color);"></i>
-                            </div>`;
-                    }
-
-                    modal.style.display = 'block';
-                    document.body.style.overflow = 'hidden';
-                }
-            }
-        });
-
-        const closeBtn = modal.querySelector('.close');
-        if(closeBtn) {
-            closeBtn.addEventListener('click', () => {
-                modal.style.display = 'none';
-                document.body.style.overflow = 'auto';
-            });
-        }
-        
-        window.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                modal.style.display = 'none';
-                document.body.style.overflow = 'auto';
-            }
-        });
-    }
-
-    function initTimelineSlider(newsItems) {
-        const sliderContainer = document.getElementById('archive-timeline-container');
-        const slider = document.getElementById('archive-date-slider');
-        const dateLabel = document.getElementById('timeline-current-date');
-        const newsCards = document.querySelectorAll('#news-grid-archive .card');
-
-        if (!slider || newsItems.length === 0 || newsCards.length === 0) return;
-
-        sliderContainer.style.display = 'flex';
-        slider.max = newsItems.length - 1;
-        slider.value = 0;
-
-        if(newsItems[0].date) {
-            dateLabel.innerText = formatDate(newsItems[0].date);
-        }
-
-        slider.addEventListener('input', (e) => {
-            const index = parseInt(e.target.value);
-            const targetCard = newsCards[index];
-            const targetData = newsItems[index];
-
-            if (targetCard) {
-                const headerOffset = 120;
-                const elementPosition = targetCard.getBoundingClientRect().top;
-                const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-                window.scrollTo({
-                     top: offsetPosition,
-                     behavior: "smooth"
-                });
-                
-                if(targetData.date) {
-                    dateLabel.innerText = formatDate(targetData.date);
-                    
-                    dateLabel.style.opacity = '1';
-                    dateLabel.style.transform = 'translateX(0)';
-                    
-                    clearTimeout(window.sliderDateTimeout);
-                    window.sliderDateTimeout = setTimeout(() => {
-                        dateLabel.style.opacity = '0';
-                        dateLabel.style.transform = 'translateX(20px)';
-                    }, 1500);
-                }
-            }
-        });
-    }
-
-    function parseCSV(text) {
-        const rows = [];
-        let currentRow = [];
-        let currentCell = '';
-        let inQuotes = false;
-
-        for (let i = 0; i < text.length; i++) {
-            const char = text[i];
-            const nextChar = text[i + 1];
-
-            if (char === '"') {
-                if (inQuotes && nextChar === '"') {
-                    currentCell += '"'; 
-                    i++;
-                } else {
-                    inQuotes = !inQuotes;
-                }
-            } 
-            else if (char === ',' && !inQuotes) {
-                currentRow.push(currentCell.trim());
-                currentCell = '';
-            } 
-            else if ((char === '\r' || char === '\n') && !inQuotes) {
-                if (currentCell || currentRow.length > 0) {
-                    currentRow.push(currentCell.trim());
-                    if (currentRow.length > 1) rows.push(currentRow);
-                }
-                currentRow = [];
-                currentCell = '';
-                if (char === '\r' && nextChar === '\n') i++;
-            } 
-            else {
-                currentCell += char;
-            }
-        }
-        if (currentCell || currentRow.length > 0) {
-            currentRow.push(currentCell.trim());
-            if (currentRow.length > 1) rows.push(currentRow);
-        }
-
-        const headers = rows[0]; 
-        const result = [];
-
-        for (let i = 1; i < rows.length; i++) {
-            const row = rows[i];
-            const obj = {};
-            headers.forEach((header, index) => {
-                obj[header.trim()] = row[index] || "";
-            });
-            result.push(obj);
-        }
-        return result;
-    }
-
-    if (googleSheetUrl) {
-        fetch(googleSheetUrl)
-            .then(response => response.text())
-            .then(csvText => {
-                const sheetData = parseCSV(csvText);
-                renderNews(sheetData);
-            })
-            .catch(error => {
-                console.error("Помилка завантаження таблиці:", error);
-            });
-    }
-
-    // --- STANDARD SITE CODE ---
-
-    const burger = document.getElementById('burger');
-    const nav = document.getElementById('nav-list');
-    const navLinks = document.querySelectorAll('.nav-link');
-    const header = document.getElementById('header');
-
-    if (burger) {
-        burger.addEventListener('click', () => {
-            nav.classList.toggle('nav-active');
-            burger.classList.toggle('toggle');
-            
-            if(burger.classList.contains('toggle')) {
-                burger.children[0].style.transform = 'rotate(-45deg) translate(-5px, 6px)';
-                burger.children[1].style.opacity = '0';
-                burger.children[2].style.transform = 'rotate(45deg) translate(-5px, -6px)';
-            } else {
-                burger.children[0].style.transform = 'none';
-                burger.children[1].style.opacity = '1';
-                burger.children[2].style.transform = 'none';
-            }
-        });
-    }
-
-    navLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            if(nav.classList.contains('nav-active')){
-                nav.classList.remove('nav-active');
-                burger.classList.remove('toggle');
-                if(burger) {
-                    burger.children[0].style.transform = 'none';
-                    burger.children[1].style.opacity = '1';
-                    burger.children[2].style.transform = 'none';
-                }
-            }
-        });
+  const burger = $('.burger');
+  if (burger) {
+    const menu = $('.menu');
+    const toggle = open => {
+      menu.classList.toggle('open', open);
+      burger.setAttribute('aria-expanded', open);
+      burger.textContent = open ? t.close : t.menu;
+    };
+    burger.addEventListener('click', () => toggle(!menu.classList.contains('open')));
+    menu.addEventListener('click', e => { if (e.target.closest('a')) toggle(false); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && menu.classList.contains('open')) { toggle(false); burger.focus(); }
     });
+  }
 
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) {
-            header.classList.add('scrolled');
-        } else {
-            header.classList.remove('scrolled');
-        }
-    });
-
-    function observeRevealElements() {
-        const revealElements = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-up');
-        const revealObserver = new IntersectionObserver((entries, observer) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('active');
-                    observer.unobserve(entry.target); 
-                }
-            });
-        }, {
-            root: null,
-            threshold: 0.15, 
-            rootMargin: "0px"
-        });
-        revealElements.forEach(el => revealObserver.observe(el));
-    }
-    observeRevealElements();
-
-    const modalBtns = document.querySelectorAll('.btn-modal');
-    const closeBtns = document.querySelectorAll('.close:not(.dynamic-close)');
-
-    modalBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const modalId = btn.getAttribute('data-modal');
-            const modal = document.getElementById(modalId);
-            if(modal) {
-                modal.style.display = 'block';
-                document.body.style.overflow = 'hidden'; 
-            }
-        });
-    });
-
-    closeBtns.forEach(span => {
-        span.addEventListener('click', () => {
-            const modal = span.closest('.modal');
-            if(modal) {
-                modal.style.display = 'none';
-                document.body.style.overflow = 'auto';
-            }
-        });
-    });
-
-    const lightbox = document.getElementById('lightbox');
-    const lightboxImg = document.getElementById('lightbox-img');
-    const lightboxClose = document.querySelector('.lightbox-close');
-    const lightboxPrev = document.querySelector('.lightbox-prev');
-    const lightboxNext = document.querySelector('.lightbox-next');
-    
-    let currentGalleryImages = []; 
-    let currentIndex = 0; 
-
-    function updateLightboxImage() {
-        if (currentGalleryImages.length > 0) {
-            lightboxImg.src = currentGalleryImages[currentIndex].src;
-        }
-    }
-
-    document.body.addEventListener('click', function(e) {
-        if (e.target.classList.contains('gallery-item')) {
-            e.stopPropagation();
-            lightbox.style.display = 'flex'; 
-            
-            const parentGallery = e.target.closest('.gallery-grid, .modal-gallery');
-            if (parentGallery) {
-                currentGalleryImages = Array.from(parentGallery.querySelectorAll('.gallery-item'));
-                currentIndex = currentGalleryImages.indexOf(e.target);
-            } else {
-                currentGalleryImages = [e.target];
-                currentIndex = 0;
-            }
-            updateLightboxImage();
-        }
-    });
-
-    function showNextImage() {
-        currentIndex++;
-        if (currentIndex >= currentGalleryImages.length) currentIndex = 0;
-        updateLightboxImage();
-    }
-
-    function showPrevImage() {
-        currentIndex--;
-        if (currentIndex < 0) currentIndex = currentGalleryImages.length - 1;
-        updateLightboxImage();
-    }
-
-    if (lightboxNext) lightboxNext.addEventListener('click', (e) => { e.stopPropagation(); showNextImage(); });
-    if (lightboxPrev) lightboxPrev.addEventListener('click', (e) => { e.stopPropagation(); showPrevImage(); });
-
-    document.addEventListener('keydown', (e) => {
-        if (lightbox && lightbox.style.display === 'flex') {
-            if (e.key === 'ArrowRight') showNextImage();
-            if (e.key === 'ArrowLeft') showPrevImage();
-            if (e.key === 'Escape') lightbox.style.display = 'none';
-        }
-    });
-
-    if (lightboxClose) {
-        lightboxClose.addEventListener('click', () => {
-            lightbox.style.display = 'none';
-        });
-    }
-
-    if (lightbox) {
-        lightbox.addEventListener('click', (e) => {
-            if (e.target === lightbox) {
-                lightbox.style.display = 'none';
-            }
-        });
-    }
-
-    forceRemoveGoogleBanner();
-});
-
-/* --- LANGUAGE SWITCHER LOGIC --- */
-function changeLanguage(lang) {
-    if (lang === 'uk') {
-        document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=" + window.location.hostname;
-        document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";
+  // Новини
+  const photo = (item, large) => {
+    const box = el('span', 'story-img');
+    const img = el('img');
+    img.alt = '';
+    if (!item.image) {
+      box.classList.add('none');
+      img.src = '/img/logo-mark-white.webp';
     } else {
-        document.cookie = "googtrans=/uk/de; path=/; domain=" + window.location.hostname;
-        document.cookie = "googtrans=/uk/de; path=/";
+      img.src = large ? item.image.large : item.image.small;
+      if (!large) img.loading = 'lazy';
     }
+    box.append(img);
+    return box;
+  };
+  const story = (item, cls, withText, large) => {
+    const node = el('article', `story ${cls}`);
+    const body = el('div');
+    const time = el('time', '', format(item.date, { day: 'numeric', month: 'long', year: 'numeric' }));
+    time.dateTime = item.date;
+    const h = el('h3');
+    const a = el('a', '', item.title);
+    a.href = `/novyny/${item.slug}/`;
+    if (de) a.lang = 'uk';
+    h.append(a);
+    body.append(time, h);
+    if (withText && item.text) body.append(el('p', '', item.text));
+    node.append(photo(item, large), body);
+    return node;
+  };
 
-    updateActiveLangBtn(lang);
-    const isGerman = (lang === 'de');
-    updateGreetingText(isGerman);
+  const home = $('[data-news-home]');
+  const archive = $('[data-archive]');
+  if (home || archive) {
+    fetch('/data/news.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(news => {
+      if (home) showHome(news);
+      if (archive) showArchive(news);
+    }).catch(() => { const e = $('.empty'); if (e) e.hidden = false; });
+  }
 
-    setTimeout(() => {
-        window.location.reload();
-    }, 100);
-}
+  function showHome(news) {
+    const past = news.filter(n => n.date <= today);
+    const soon = news.filter(n => n.date > today).reverse().slice(0, 4);
+    if (past.length) {
+      const side = el('div');
+      past.slice(1, 5).forEach(n => side.append(story(n, 'story-side')));
+      home.replaceChildren(story(past[0], 'story-main', true, true), side);
+    } else $('.empty').hidden = false;
+    const box = $('[data-soon]');
+    if (box && soon.length) {
+      soon.forEach(n => {
+        const li = el('li');
+        const time = el('time', '', format(n.date, { day: 'numeric', month: 'long' }));
+        time.dateTime = n.date;
+        const a = el('a', '', n.title);
+        a.href = `/novyny/${n.slug}/`;
+        li.append(time, a);
+        $('ul', box).append(li);
+      });
+      box.hidden = false;
+    }
+  }
 
-const observer = new MutationObserver(function(mutations) {
-    mutations.forEach(function(mutation) {
-        if (mutation.type === "attributes" && mutation.attributeName === "class") {
-            const isTranslated = document.documentElement.classList.contains('translated-ltr');
-            updateGreetingText(isTranslated);
-            
-            if(isTranslated) {
-                updateActiveLangBtn('de');
-            } else {
-                updateActiveLangBtn('uk');
-            }
-        }
-
-        if (document.body.style.top && document.body.style.top !== "0px") {
-            document.body.style.setProperty('top', '0px', 'important');
-            document.body.style.setProperty('position', 'static', 'important');
-        }
+  function showArchive(news) {
+    const search = $('#search'), year = $('#year'), more = $('.more'), status = $('[data-status]');
+    [...new Set(news.map(n => n.date.slice(0, 4)))].forEach(y => year.add(new Option(y, y)));
+    let limit = 12;
+    const draw = () => {
+      const q = search.value.trim().toLocaleLowerCase('uk');
+      const found = news.filter(n => (!year.value || n.date.startsWith(year.value)) && (!q || `${n.title} ${n.text}`.toLocaleLowerCase('uk').includes(q)));
+      archive.replaceChildren(...found.slice(0, limit).map(n => story(n, '', true)));
+      more.hidden = found.length <= limit;
+      status.textContent = found.length ? '' : 'Нічого не знайдено. Спробуйте інше слово або оберіть усі роки.';
+    };
+    const reset = () => { limit = 12; draw(); };
+    search.addEventListener('input', reset);
+    year.addEventListener('change', reset);
+    more.addEventListener('click', () => {
+      const from = limit;
+      limit += 12;
+      draw();
+      $('a', archive.children[from])?.focus();
     });
-});
+    $('.archive-tools').hidden = false;
+    draw();
+  }
 
-observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class']
-});
-
-observer.observe(document.body, {
-    attributes: true,
-    attributeFilter: ['style']
-});
-
-function updateActiveLangBtn(lang) {
-    document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active-lang'));
-    const activeBtn = document.getElementById('btn-' + lang);
-    if(activeBtn) activeBtn.classList.add('active-lang');
-}
-
-function updateGreetingText(isGerman) {
-    const uaText = document.querySelector('.greeting-text-ua');
-    const deText = document.querySelector('.greeting-text-de');
-
-    if (uaText && deText) {
-        if (isGerman) {
-            uaText.style.display = 'none';
-            deText.style.display = 'inline';
-        } else {
-            uaText.style.display = 'inline';
-            deText.style.display = 'none';
-        }
+  // Перегляд фото
+  let viewer, set = [], at = 0;
+  const show = i => {
+    at = (i + set.length) % set.length;
+    const img = $('img', viewer);
+    img.src = set[at].dataset.full;
+    img.alt = $('img', set[at])?.alt || '';
+    $('.count', viewer).textContent = `${at + 1} / ${set.length}`;
+  };
+  document.addEventListener('click', e => {
+    const button = e.target.closest('[data-full]');
+    if (!button) return;
+    if (!viewer) {
+      viewer = el('dialog', 'viewer');
+      viewer.setAttribute('aria-label', t.photo);
+      viewer.append(el('img'), el('span', 'count'), el('button', 'prev', t.prev), el('button', 'next-photo', t.next), el('button', 'close', t.close));
+      document.body.append(viewer);
+      $('.close', viewer).addEventListener('click', () => viewer.close());
+      $('.prev', viewer).addEventListener('click', () => show(at - 1));
+      $('.next-photo', viewer).addEventListener('click', () => show(at + 1));
+      viewer.addEventListener('keydown', k => {
+        if (k.key === 'ArrowLeft') show(at - 1);
+        if (k.key === 'ArrowRight') show(at + 1);
+      });
+      let x = null;
+      viewer.addEventListener('touchstart', s => { x = s.touches.length === 1 ? s.touches[0].clientX : null; }, { passive: true });
+      viewer.addEventListener('touchend', s => {
+        const dx = x === null ? 0 : s.changedTouches[0].clientX - x;
+        if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
+      });
+      viewer.addEventListener('close', () => set[at]?.focus());
     }
-}
+    const scope = button.closest('.article, .group');
+    set = [...(scope || document).querySelectorAll('[data-full]')];
+    ['.prev', '.next-photo', '.count'].forEach(s => { $(s, viewer).hidden = set.length < 2; });
+    show(set.indexOf(button));
+    viewer.showModal();
+  });
 
-function forceRemoveGoogleBanner() {
-    setInterval(() => {
-        const banners = document.querySelectorAll('.goog-te-banner-frame');
-        banners.forEach(banner => {
-            banner.style.display = 'none';
-            banner.style.height = '0';
-            banner.style.visibility = 'hidden';
-        });
-        if(document.body.style.top !== '0px') {
-             document.body.style.setProperty('top', '0px', 'important');
-             document.body.style.setProperty('position', 'static', 'important');
-        }
-    }, 1000);
-}
-
-window.addEventListener('load', function() {
-    let isGerman = document.cookie.includes('googtrans=/uk/de') || document.documentElement.classList.contains('translated-ltr');
-    
-    updateGreetingText(isGerman);
-    if(isGerman) {
-        updateActiveLangBtn('de');
-    } else {
-        updateActiveLangBtn('uk');
+  $('[data-share]')?.addEventListener('click', async e => {
+    const url = $('link[rel=canonical]').href;
+    try {
+      if (navigator.share) await navigator.share({ title: $('h1').textContent, url });
+      else { await navigator.clipboard.writeText(url); e.target.textContent = 'Посилання скопійовано'; }
+    } catch (err) {
+      if (err.name !== 'AbortError') window.prompt('Скопіюйте посилання:', url);
     }
-    forceRemoveGoogleBanner();
-});
-// --- FULLCALENDAR ІНТЕГРАЦІЯ З GOOGLE ---
-    const calendarBtn = document.getElementById('btn-calendar-section');
-    const modalCalendarView = document.getElementById('modal-calendar-view');
-    const closeCalendarView = document.getElementById('close-calendar-view');
-    const calendarEl = document.getElementById('fullcalendar-container');
-    
-    const modalEventDetails = document.getElementById('modal-event-details');
-    const closeEventDetails = document.getElementById('close-event-details');
-
-    let calendarInitialized = false;
-    let churchCalendar;
-
-    if (calendarBtn && modalCalendarView && calendarEl) {
-        calendarBtn.addEventListener('click', () => {
-            modalCalendarView.style.display = 'block';
-            document.body.style.overflow = 'hidden';
-
-            if (!calendarInitialized) {
-                churchCalendar = new FullCalendar.Calendar(calendarEl, {
-                    initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
-                    locale: 'uk', 
-                    headerToolbar: {
-                        left: 'prev,next today',
-                        center: 'title',
-                        right: 'dayGridMonth,listMonth'
-                    },
-                    buttonText: {
-                        today: 'Сьогодні',
-                        month: 'Місяць',
-                        list: 'Список'
-                    },
-                    googleCalendarApiKey: 'AIzaSyBf4_AA8sh5kA1tYMg-KhtyBD8byfH3-Z4',
-                    events: 'ukk.augsburg@gmail.com',
-                    eventClick: function(info) {
-                        info.jsEvent.preventDefault(); 
-                        
-                        document.getElementById('event-title').textContent = info.event.title;
-                        
-                        const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute:'2-digit' };
-                        let formattedTime = info.event.start.toLocaleDateString('uk-UA', dateOptions);
-                        
-                        if (info.event.allDay) {
-                             formattedTime = info.event.start.toLocaleDateString('uk-UA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + " (Цілий день)";
-                        }
-                        
-                        document.getElementById('event-time').textContent = formattedTime;
-                        
-                        if(info.event.extendedProps.location) {
-                            document.getElementById('event-location').textContent = info.event.extendedProps.location;
-                            document.getElementById('event-location-container').style.display = 'block';
-                        } else {
-                            document.getElementById('event-location-container').style.display = 'none';
-                        }
-
-                        if(info.event.extendedProps.description) {
-                            document.getElementById('event-desc').innerHTML = info.event.extendedProps.description;
-                            document.getElementById('event-desc-container').style.display = 'block';
-                        } else {
-                            document.getElementById('event-desc-container').style.display = 'none';
-                        }
-
-                        modalEventDetails.style.display = 'block';
-                    }
-                });
-                
-                churchCalendar.render();
-                calendarInitialized = true;
-            } else {
-                setTimeout(() => churchCalendar.render(), 50);
-            }
-        });
-
-        closeCalendarView.addEventListener('click', () => {
-            modalCalendarView.style.display = 'none';
-            document.body.style.overflow = 'auto';
-        });
-
-        closeEventDetails.addEventListener('click', () => {
-            modalEventDetails.style.display = 'none';
-        });
-
-        window.addEventListener('click', (e) => {
-            if (e.target === modalCalendarView) {
-                modalCalendarView.style.display = 'none';
-                document.body.style.overflow = 'auto';
-            }
-            if (e.target === modalEventDetails) {
-                modalEventDetails.style.display = 'none';
-            }
-        });
-    }
+  });
+})();
