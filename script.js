@@ -525,17 +525,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const button = picture && picture.closest('.card').querySelector('button');
         if (button) button.click();
     });
-
-    // Карта й календар Google: лише після згоди відвідувача
-    document.querySelectorAll('.btn-embed').forEach(btn => btn.addEventListener('click', () => {
-        const box = btn.closest('[data-embed]');
-        const frame = document.createElement('iframe');
-        frame.src = box.dataset.embed;
-        frame.title = box.dataset.title;
-        frame.style.cssText = 'border:0;width:100%;height:100%;min-height:450px;display:block';
-        frame.allowFullscreen = true;
-        box.replaceWith(frame);
-    }));
 });
 
 /* --- LANGUAGE SWITCHER LOGIC --- */
@@ -550,8 +539,6 @@ function loadTranslate() {
 }
 
 function changeLanguage(lang) {
-    if (lang === 'de' && !document.cookie.includes('googtrans=/uk/de') && !window.confirm(
-        'Die Übersetzung erfolgt automatisch durch Google Translate. Dabei werden Ihre IP-Adresse und der Seiteninhalt an Google übertragen und ein Cookie gesetzt. Fortfahren?')) return;
     if (lang === 'uk') {
         document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=" + window.location.hostname;
         document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/";

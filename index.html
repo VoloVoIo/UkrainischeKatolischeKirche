@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://ugkk-augsburg.de/">
     
     <link rel="stylesheet" href="fonts/fa/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
     
     <link rel="icon" type="image/png" href="img/favicon-96x96.png" sizes="96x96" />
     <link rel="icon" href="favicon.ico">
@@ -130,15 +130,8 @@
                 </div>
                 
                 <div class="calendar-container">
-                    <div class="embed-consent" data-embed="https://calendar.google.com/calendar/embed?src=ukk.augsburg%40gmail.com&ctz=Europe%2FBerlin&showTitle=0&showNav=1&showPrint=0&showTabs=0&showCalendars=0&showTz=0" data-title="Календар подій">
-                        <i class="fas fa-calendar-alt" aria-hidden="true"></i>
-                        <h4>Календар подій</h4>
-                        <p>Календар завантажується з Google. Після натискання Google отримає вашу IP-адресу. <a href="datenschutz.html">Докладніше</a></p>
-                        <div class="embed-actions">
-                            <button type="button" class="btn btn-primary btn-embed">Показати календар</button>
-                            <a href="https://www.facebook.com/groups/911745990251343/" target="_blank" rel="noopener" class="btn btn-outline-dark">Розклад у Facebook</a>
-                        </div>
-                    </div>
+                    <iframe loading="lazy" title="Календар подій" src="https://calendar.google.com/calendar/embed?src=ukk.augsburg%40gmail.com&ctz=Europe%2FBerlin&showTitle=0&showNav=1&showPrint=0&showTabs=0&showCalendars=0&showTz=0" 
+                            style="border: 0" width="100%" height="500" frameborder="0" scrolling="no"></iframe>
                 </div>
             </div>
             
@@ -465,15 +458,8 @@
                 </div>
                 
                 <div class="map-container shadow-hover">
-                   <div class="embed-consent" data-embed="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2619.6644464525835!2d10.85461131567784!3d48.37532987924256!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x479e9a4f4c4f4f4f%3A0x4f4f4f4f4f4f4f4f!2sUlmer%20Str.%20199%2C%2086156%20Augsburg!5e0!3m2!1suk!2sde!4v1610000000000!5m2!1suk!2sde" data-title="Карта проїзду">
-                        <i class="fas fa-map-marked-alt" aria-hidden="true"></i>
-                        <h4>Карта проїзду</h4>
-                        <p>Карта завантажується з Google. Після натискання Google отримає вашу IP-адресу. <a href="datenschutz.html">Докладніше</a></p>
-                        <div class="embed-actions">
-                            <button type="button" class="btn btn-primary btn-embed">Показати карту</button>
-                            
-                        </div>
-                    </div>
+                   <iframe title="Карта проїзду" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2619.6644464525835!2d10.85461131567784!3d48.37532987924256!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x479e9a4f4c4f4f4f%3A0x4f4f4f4f4f4f4f4f!2sUlmer%20Str.%20199%2C%2086156%20Augsburg!5e0!3m2!1suk!2sde!4v1610000000000!5m2!1suk!2sde" 
+                   width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
                 </div>
             </div>
         </div>
@@ -501,6 +487,6 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=2"></script>
 </body>
 </html>

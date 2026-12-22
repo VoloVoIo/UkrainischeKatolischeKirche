@@ -302,14 +302,6 @@ button { font-family: inherit; }
 /* Повзунок дат лише там, де він не закриває картки */
 @media (max-width: 1320px) { .archive-timeline-container { display: none !important; } }
 
-/* Карта й календар Google з'являються лише після натискання */
-.embed-consent { height: 100%; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; padding: 30px; text-align: center; background: var(--bg-light); }
-.embed-consent > i { font-size: 2.6rem; color: var(--primary-color); }
-.embed-consent h4 { margin: 0; font-size: 1.2rem; }
-.embed-consent p { max-width: 420px; color: var(--text-light); font-size: 0.95rem; line-height: 1.6; }
-.embed-consent p a { color: var(--primary-color); text-decoration: underline; }
-.embed-consent .btn { padding: 12px 28px; box-shadow: none; }
-.embed-actions { display: flex; flex-wrap: wrap; justify-content: center; }
 .news-message { grid-column: 1 / -1; text-align: center; color: var(--text-light); }
 .news-message a { color: var(--primary-color); font-weight: 600; }
 

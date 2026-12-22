@@ -36,7 +36,7 @@ const server = http.createServer((req, res) => {
     await page.route(u => u.origin !== base, r =>
       r.request().url().includes('docs.google.com/spreadsheets')
         ? r.fulfill({ contentType: 'text/csv; charset=utf-8', headers: { 'Access-Control-Allow-Origin': '*' }, body: news })
-        : (add(`loads from another site before a click: ${new URL(r.request().url()).host}`), r.abort()));
+        : ((/^(calendar|www)\.google\.com$/.test(new URL(r.request().url()).host) || add(`loads from an unexpected site: ${new URL(r.request().url()).host}`)), r.abort()));
     page.on('pageerror', e => add(`JS error: ${e.message}`));
     page.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400) add(`missing file ${decodeURIComponent(r.url().slice(base.length))}`); });
     await page.goto(`${base}/${name}`, { waitUntil: 'load' });
