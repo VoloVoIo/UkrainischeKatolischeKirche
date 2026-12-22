@@ -1,6 +1,6 @@
 {
-  "name": "УГКЦ Аугсбург",
-  "short_name": "УГКЦ Аугсбург",
+  "name": "Ukrainische Katolische Kirche Augsburg",
+  "short_name": "UKKA",
   "icons": [
     {
       "src": "/img/web-app-manifest-192x192.png",
@@ -15,8 +15,7 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#0057b8",
+  "theme_color": "#ffffff",
   "background_color": "#ffffff",
-  "display": "standalone",
-  "start_url": "/"
+  "display": "standalone"
 }

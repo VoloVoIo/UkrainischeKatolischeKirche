@@ -1,59 +1,111 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- page-head -->
-<title>Новини парафії | УГКЦ Аугсбург</title>
-<meta name="description" content="Новини української греко-католицької парафії в Аугсбурзі: свята, прощі, хрещення, зустрічі молоді та життя громади.">
-<link rel="canonical" href="https://ugkk-augsburg.de/news-archive.html">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Новини парафії | УГКЦ Аугсбург">
-<meta property="og:description" content="Новини української греко-католицької парафії в Аугсбурзі: свята, прощі, хрещення, зустрічі молоді та життя громади.">
-<meta property="og:url" content="https://ugkk-augsburg.de/news-archive.html">
-<meta property="og:image" content="https://ugkk-augsburg.de/img/web/80Jahr-1600.webp">
-<!-- /page-head -->
-<meta name="theme-color" content="#0057b8">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" type="image/png" href="/img/favicon-96x96.png" sizes="96x96">
-<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
-<link rel="manifest" href="/img/site.webmanifest">
-<link rel="preload" href="/fonts/vollkorn-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
-<script>document.documentElement.classList.add('js')</script>
-<script src="/script.js" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Архів новин - УГКЦ в Аугсбурзі</title>
+    <meta name="description" content="Архів новин української греко-католицької парафії в Аугсбурзі: свята, прощі, хрещення, події громади.">
+    <link rel="canonical" href="https://ugkk-augsburg.de/news-archive.html">
+    
+    <link rel="stylesheet" href="fonts/fa/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    <link rel="icon" type="image/png" href="img/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" href="favicon.ico">
+    <noscript><style>.reveal, .reveal-left, .reveal-right, .reveal-up { opacity: 1; transform: none; }</style></noscript>
 </head>
 <body>
-<a class="skip" href="#main">До змісту</a>
-<header class="top"><div class="wrap top-in">
-<a class="brand" href="/"><img src="/img/logo-mark.webp" alt="" width="420" height="404"><span>Парафія блаженного<br>Петра Вергуна<small>УГКЦ, Аугсбург</small></span></a>
-<button class="burger" type="button" aria-expanded="false" aria-controls="menu">Меню</button>
-<nav class="menu" id="menu" aria-label="Головне меню">
-<a href="/#schedule">Розклад</a>
-<a href="/news-archive.html" aria-current=page>Новини</a>
-<a href="/hromada.html">Громада</a>
-<a href="/#contact">Контакти</a>
-<a class="lang" href="/de/" lang="de" hreflang="de">Deutsch</a>
-</nav>
-</div></header>
-<main id="main">
-<div class="wrap" style="padding-bottom:var(--gap)">
-<div class="page-title"><h1>Новини</h1><p class="lead">Свята, прощі, зустрічі та щоденне життя нашої парафії.</p></div>
-<form class="archive-tools" role="search" onsubmit="return false" hidden>
-<label for="search">Пошук<input id="search" type="search" placeholder="Наприклад, Великдень"></label>
-<label for="year">Рік<select id="year"><option value="">Усі роки</option></select></label>
-</form>
-<p data-status role="status"></p>
-<div class="archive" data-archive></div>
-<button class="button more" type="button" hidden>Показати ще</button>
-<p class="empty" hidden>Новини зараз не завантажилися. Останні події можна переглянути у <a href="https://www.facebook.com/groups/911745990251343/">групі парафії на Facebook</a>.</p>
-<noscript><p>Новини парафії також є у <a href="https://www.facebook.com/groups/911745990251343/">групі на Facebook</a>.</p></noscript>
-</div>
-</main>
-<footer class="foot"><div class="wrap foot-in">
-<img src="/img/logo-mark-white.webp" alt="" width="420" height="404" loading="lazy">
-<p>Парафія блаженного священномученика Петра Вергуна<br>Українська Греко-Католицька Церква в Аугсбурзі</p>
-<nav aria-label="Правова інформація"><a href="https://www.facebook.com/groups/911745990251343/">Facebook</a><a href="https://www.instagram.com/ugkk__augsburg/">Instagram</a><a href="/impressum.html" lang="de">Impressum</a><a href="/datenschutz.html" lang="de">Datenschutz</a></nav>
-</div></footer>
+
+    <header class="header" id="header">
+        <div class="container header-container">
+            <a href="index.html" class="logo">
+                <img src="img/logo-header.jpg" alt="Логотип УГКЦ Аугсбург" class="logo-img">
+            </a>
+            <nav class="nav">
+                <ul class="nav-list" id="nav-list">
+                    <li><a href="index.html#home" class="nav-link">Головна</a></li>
+                    <li><a href="index.html#schedule" class="nav-link">Розклад</a></li>
+                    <li><a href="index.html#news" class="nav-link" style="color: var(--primary-color);">Новини</a></li>
+                    <li><a href="index.html#community" class="nav-link">Громада</a></li>
+                    <li><a href="index.html#contact" class="nav-link">Контакти</a></li>
+
+                    <li class="lang-switch-li notranslate">
+                        <a href="#" onclick="changeLanguage('uk'); return false;" class="lang-btn" id="btn-uk">UA</a>
+                        <span class="lang-sep">|</span>
+                        <a href="#" onclick="changeLanguage('de'); return false;" class="lang-btn" id="btn-de">DE</a>
+                    </li>
+                </ul>
+                <button type="button" class="burger" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="nav-list">
+                    <div class="line1"></div>
+                    <div class="line2"></div>
+                    <div class="line3"></div>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <div id="google_translate_element" style="display:none;"></div>
+
+    <div class="archive-header">
+        <div class="container">
+            <h1 class="archive-title">Архів новин</h1>
+            <p>Історія подій нашої парафії</p>
+        </div>
+    </div>
+
+    <div class="archive-timeline-container" id="archive-timeline-container" style="display: none;">
+        <div id="timeline-current-date">Оберіть дату</div>
+        <div class="timeline-slider-wrapper">
+            <input type="range" class="timeline-slider" id="archive-date-slider" aria-label="Перейти до дати" min="0" max="100" value="0" step="1">
+        </div>
+    </div>
+
+    <section class="section" style="padding-top: 50px;">
+        <div class="container">
+            <a href="index.html#news" class="btn-back"><i class="fas fa-arrow-left"></i> На головну</a>
+            <div class="cards-grid" id="news-grid-archive" style="margin-top: 30px;">
+                <p class="news-message">Завантажуємо новини…</p>
+                <noscript><p class="news-message">Щоб побачити новини, увімкніть JavaScript або відкрийте <a href="https://www.facebook.com/groups/911745990251343/">групу парафії у Facebook</a>.</p></noscript>
+            </div>
+        </div>
+    </section>
+
+    <div id="modal-news-dynamic" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="dynamic-news-title"></h2>
+                <button type="button" class="close dynamic-close" aria-label="Закрити">×</button>
+            </div>
+            <div id="dynamic-news-img-container"></div>
+            <div class="modal-body">
+                <p class="news-date-full" id="dynamic-news-date"></p>
+                <div id="dynamic-news-content"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="lightbox" class="lightbox">
+        <button type="button" class="lightbox-close" aria-label="Закрити">×</button>
+        <div class="lightbox-wrapper">
+            <button type="button" class="lightbox-prev" aria-label="Попереднє фото"><i class="fas fa-chevron-left"></i></button>
+            <img class="lightbox-content" id="lightbox-img" src="data:," alt="">
+            <button type="button" class="lightbox-next" aria-label="Наступне фото"><i class="fas fa-chevron-right"></i></button>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <p>© 2026 Українська Парафіяльна Громада в Аугсбурзі.</p>
+                <div class="footer-links">
+                    <a href="impressum.html">Impressum</a>
+                    <span class="separator">|</span>
+                    <a href="datenschutz.html">Datenschutz</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
 </body>
 </html>

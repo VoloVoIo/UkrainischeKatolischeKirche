@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://volovoio.github.io/UkrainischeKatolischeKirche/</loc>
-    <lastmod>2026-02-10</lastmod>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://ugkk-augsburg.de/</loc></url>
+  <url><loc>https://ugkk-augsburg.de/news-archive.html</loc></url>
+  <url><loc>https://ugkk-augsburg.de/impressum.html</loc></url>
+  <url><loc>https://ugkk-augsburg.de/datenschutz.html</loc></url>
 </urlset>
